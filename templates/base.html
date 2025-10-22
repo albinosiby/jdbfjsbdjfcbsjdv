@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tantra25 Admin - {% block title %}Dashboard{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/admin.css') }}" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: #2c3e50;
+        }
+        .sidebar .nav-link {
+            color: #ecf0f1;
+            padding: 15px 20px;
+            border-left: 4px solid transparent;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background: #34495e;
+            border-left-color: #3498db;
+        }
+        .stat-card {
+            border-radius: 10px;
+            transition: transform 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        .table-actions {
+            white-space: nowrap;
+        }
+        .user-badge {
+            font-size: 0.75em;
+            padding: 3px 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="text-center mb-4">
+                        <h4 class="text-white">
+                            <i class="fas fa-tachometer-alt"></i> Tantra25 Admin
+                        </h4>
+                        {% if session.username %}
+                        <div class="mt-3 p-2 bg-dark rounded">
+                            <small class="text-white d-block">
+                                <i class="fas fa-user"></i> {{ session.username }}
+                            </small>
+                            <span class="badge {% if session.role == 'admin' %}bg-danger{% else %}bg-primary{% endif %} user-badge">
+                                {{ session.role|title }}
+                            </span>
+                            {% if session.department %}
+                            <small class="text-white d-block mt-1">
+                                Dept: {{ session.department }}
+                            </small>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}" href="/">
+                                <i class="fas fa-home"></i> Dashboard
+                            </a>
+                        </li>
+                        
+                        {% if session.role == 'admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'view_departments' %}active{% endif %}" href="/departments">
+                                <i class="fas fa-building"></i> Departments
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'view_events' %}active{% endif %}" href="/events">
+                                <i class="fas fa-calendar-alt"></i> Events
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'view_registrations' %}active{% endif %}" href="/registrations">
+                                <i class="fas fa-users"></i> Registrations
+                            </a>
+                        </li>
+                        
+                        {% if session.role == 'admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'manage_users' %}active{% endif %}" href="/admin/users">
+                                <i class="fas fa-users-cog"></i> User Management
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <li class="nav-item mt-4">
+                            <a class="nav-link text-warning" href="/logout">
+                                <i class="fas fa-sign-out-alt"></i> Logout
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <!-- Header -->
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <div>
+                        <h1 class="h2">{% block page_title %}Dashboard{% endblock %}</h1>
+                        {% if session.username %}
+                        <div class="text-muted small">
+                            Logged in as <strong>{{ session.username }}</strong> 
+                            <span class="badge {% if session.role == 'admin' %}bg-danger{% else %}bg-primary{% endif %} ms-1">
+                                {{ session.role|title }}
+                            </span>
+                            {% if session.department %}
+                            • Department: <strong>{{ session.department }}</strong>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Export buttons for relevant pages -->
+                    {% if request.endpoint in ['view_departments', 'view_events', 'view_registrations'] %}
+                    <div class="btn-toolbar">
+                        {% if request.endpoint == 'view_departments' and session.role == 'admin' %}
+                        <div class="btn-group me-2">
+                            <a href="/export/departments?format=excel" class="btn btn-success btn-sm">
+                                <i class="fas fa-file-excel"></i> Export Excel
+                            </a>
+                        </div>
+                        {% elif request.endpoint == 'view_events' %}
+                        <div class="btn-group me-2">
+                            <a href="/export/events?format=excel{% if current_sort %}&sort={{ current_sort }}{% endif %}{% if selected_department %}&department={{ selected_department }}{% endif %}" 
+                               class="btn btn-success btn-sm">
+                                <i class="fas fa-file-excel"></i> Export Excel
+                            </a>
+                        </div>
+                        {% elif request.endpoint == 'view_registrations' %}
+                        <div class="btn-group me-2">
+                            <a href="/export/registrations?format=excel{% if current_sort %}&sort={{ current_sort }}{% endif %}{% if selected_department %}&department={{ selected_department }}{% endif %}{% if selected_event %}&event={{ selected_event }}{% endif %}" 
+                               class="btn btn-success btn-sm">
+                                <i class="fas fa-file-excel"></i> Export Excel
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Access Restrictions Notice for Department Users -->
+                {% if session.role == 'department' %}
+                <div class="alert alert-info alert-dismissible fade show" role="alert">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>Department Access:</strong> You are viewing data only for your department (<strong>{{ session.department }}</strong>).
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endif %}
+
+                <!-- Main Content Block -->
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Common JavaScript -->
+    <script>
+        // Auto-dismiss alerts after 5 seconds
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(function(alert) {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                });
+            }, 5000);
+        });
+
+        // Confirmations for delete actions
+        function confirmAction(message) {
+            return confirm(message || 'Are you sure you want to perform this action?');
+        }
+
+        // Loading states for buttons
+        function setLoading(button, isLoading) {
+            if (isLoading) {
+                button.disabled = true;
+                button.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> Loading...';
+            } else {
+                button.disabled = false;
+                button.innerHTML = button.getAttribute('data-original-text');
+            }
+        }
+
+        // Initialize button loading states
+        document.addEventListener('DOMContentLoaded', function() {
+            const buttons = document.querySelectorAll('button[type="submit"]');
+            buttons.forEach(function(button) {
+                button.setAttribute('data-original-text', button.innerHTML);
+                button.addEventListener('click', function() {
+                    if (this.form && this.form.checkValidity()) {
+                        setLoading(this, true);
+                    }
+                });
+            });
+        });
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

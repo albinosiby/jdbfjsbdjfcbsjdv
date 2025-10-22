@@ -1,0 +1,57 @@
+{
+    "admin": {
+        "password": "Admin@123@",
+        "role": "admin",
+        "department": null
+    },
+    "ai_datascience": {
+        "password": "AiDept@2025",
+        "role": "ADS",
+        "department": "ai-data-science"
+    },
+    "applied_electronics": {
+        "password": "AEI@2025",
+        "role": "AEI",
+        "department": "applied-electronics-instrumention"
+    },
+    "civil_engineering": {
+        "password": "CivilDept@2025",
+        "role": "CIVIL",
+        "department": "civil-engineering"
+    },
+    "cs_design": {
+        "password": "CSDesign@2025",
+        "role": "CSD",
+        "department": "computer-science-design"
+    },
+    "cse": {
+        "password": "Cse@2025",
+        "role": "CSE",
+        "department": "computer-science-engineering"
+    },
+    "cse_business": {
+        "password": "BusinessCS@2025",
+        "role": "CEBS",
+        "department": "cse-business-systems"
+    },
+    "cse_cyber": {
+        "password": "CyberSec@2025",
+        "role": "CYBER",
+        "department": "cse-cyber-security"
+    },
+    "electrical": {
+        "password": "Electrical@2025",
+        "role": "EEE",
+        "department": "electrical-electronics"
+    },
+    "electronics_comm": {
+        "password": "ElecCom@2025",
+        "role": "ECE",
+        "department": "electronics-communication"
+    },
+    "mechanical": {
+        "password": "MecDept@2025",
+        "role": "MECH",
+        "department": "mechanical-engineering"
+    }
+}
