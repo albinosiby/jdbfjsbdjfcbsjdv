@@ -132,9 +132,7 @@
                     <div class="btn-toolbar">
                         {% if request.endpoint == 'view_departments' and session.role == 'admin' %}
                         <div class="btn-group me-2">
-                            <a href="/export/departments?format=excel" class="btn btn-success btn-sm">
-                                <i class="fas fa-file-excel"></i> Export Excel
-                            </a>
+                           
                         </div>
                         {% elif request.endpoint == 'view_events' %}
                         <div class="btn-group me-2">

@@ -1,0 +1,7 @@
+flask
+firebase-admin
+pandas
+openpyxl
+reportlab
+gunicorn
+requests

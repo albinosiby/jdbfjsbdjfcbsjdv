@@ -11,10 +11,32 @@ import hashlib
 import secrets
 
 app = Flask(__name__)
-app.secret_key = 'your-secret-key-here'  # Change this in production
+# Use SECRET_KEY from environment for production (Render). Provide a default for local dev.
+app.secret_key = os.environ.get('SECRET_KEY', 'your-secret-key-here')  # Change this in production
 
 # Firebase initialization
-cred = credentials.Certificate('service.json')
+# Support providing the entire service account JSON as an environment variable
+# Render: set environment variable FIREBASE_SERVICE_JSON to the JSON string value
+service_json_env = os.environ.get('FIREBASE_SERVICE_JSON') or os.environ.get('SERVICE_JSON')
+if service_json_env:
+    try:
+        cred_dict = json.loads(service_json_env)
+        cred = credentials.Certificate(cred_dict)
+    except Exception:
+        # Try base64-decoded JSON (if you stored it that way)
+        try:
+            import base64
+            cred_dict = json.loads(base64.b64decode(service_json_env).decode())
+            cred = credentials.Certificate(cred_dict)
+        except Exception as e:
+            raise RuntimeError('Invalid FIREBASE_SERVICE_JSON environment variable: %s' % str(e))
+else:
+    # Fallback to local file (useful for local development)
+    if os.path.exists('service.json'):
+        cred = credentials.Certificate('service.json')
+    else:
+        raise RuntimeError('No Firebase service JSON found. Set FIREBASE_SERVICE_JSON env var or provide service.json file')
+
 firebase_admin.initialize_app(cred)
 db = firestore.client()
 
@@ -59,6 +81,15 @@ def check_admin():
 def get_user_department():
     """Get user's department"""
     return session.get('department')
+
+
+def is_department_user():
+    """Return True for users who are department users: any authenticated user with a department set and not admin."""
+    if not check_auth():
+        return False
+    role = session.get('role')
+    dept = session.get('department')
+    return dept is not None and role != 'admin'
 
 def init_auth():
     """Initialize authentication system"""
@@ -322,7 +353,7 @@ def view_events():
         user_dept = session.get('department')
         
         # Department users can only see their own events
-        if user_role == 'department':
+        if is_department_user():
             events_ref = db.collection('events').where('department', '==', user_dept)
             department_filter = user_dept  # Force filter to their department
         else:
@@ -437,7 +468,7 @@ def view_registrations():
         registrations_map = {}
 
         # If user is a department user, try both department_id and department name
-        if user_role == 'department':
+        if is_department_user():
             dept_id = user_dept
             # Try to fetch the department display name if available
             dept_doc = db.collection('departments').document(dept_id).get()
@@ -558,7 +589,7 @@ def update_event_status(event_id):
         
         # Department users can only update their own events
         event_data = event_doc.to_dict()
-        if user_role == 'department' and event_data.get('department') != user_dept:
+        if is_department_user() and event_data.get('department') != user_dept:
             return jsonify({'success': False, 'error': 'Access denied'}), 403
         
         data = request.get_json() or {}
@@ -601,7 +632,7 @@ def export_data(data_type):
             department_filter = request.args.get('department', '')
             
             # Initialize query with role-based filtering
-            if user_role == 'department':
+            if is_department_user():
                 events_ref = db.collection('events').where('department', '==', user_dept)
                 department_filter = user_dept
             else:
@@ -665,7 +696,7 @@ def export_data(data_type):
 
             reg_map = {}
 
-            if user_role == 'department':
+            if is_department_user():
                 # user_dept is department id; also try department display name
                 dept_id = user_dept
                 dept_doc = db.collection('departments').document(dept_id).get()
